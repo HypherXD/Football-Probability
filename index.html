@@ -1,0 +1,1768 @@
+import React, { useState, useEffect, useMemo } from 'react';
+
+// ==========================================
+// STATIC INITIAL DATA & FIXTURES
+// ==========================================
+const LEAGUES = [
+  { id: 'all', name: 'All Leagues', icon: '⚽' },
+  { id: 'pl', name: 'Premier League', icon: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
+  { id: 'laliga', name: 'La Liga', icon: '🇪🇸' },
+  { id: 'seriea', name: 'Serie A', icon: '🇮🇹' },
+  { id: 'bundesliga', name: 'Bundesliga', icon: '🇩🇪' },
+  { id: 'ligue1', name: 'Ligue 1', icon: '🇫🇷' },
+  { id: 'ucl', name: 'Champions League', icon: '🏆' },
+  { id: 'worldcup', name: 'FIFA World Cup', icon: '🌍' },
+];
+
+const PRESET_MATCHES = [
+  {
+    id: 'm1',
+    league: 'pl',
+    leagueName: 'Premier League',
+    homeTeam: 'Manchester City',
+    awayTeam: 'Arsenal',
+    homeColor: '#6CABDD',
+    awayColor: '#EF0107',
+    homeElo: 2045,
+    awayElo: 1995,
+    stadium: 'Etihad Stadium',
+    referee: 'Michael Oliver',
+    date: 'August 16, 2026',
+    homeForm: [5, 5, 4, 3, 5], // 5=Win, 4=Draw, 3=Loss
+    awayForm: [5, 4, 5, 4, 5],
+    homeH2h: [3, 4, 3, 5, 5], // last 5 head to head vs away team from home's perspective
+    homeAvgScored: 2.45,
+    homeAvgConceded: 0.95,
+    awayAvgScored: 2.10,
+    awayAvgConceded: 0.85,
+    weather: 'Clear',
+    temp: '22°C',
+    humidity: '60%',
+  },
+  {
+    id: 'm2',
+    league: 'laliga',
+    leagueName: 'La Liga',
+    homeTeam: 'Real Madrid',
+    awayTeam: 'Barcelona',
+    homeColor: '#FFFFFF',
+    awayColor: '#004D98',
+    homeElo: 2060,
+    awayElo: 1985,
+    stadium: 'Santiago Bernabéu',
+    referee: 'Jesús Gil Manzano',
+    date: 'October 25, 2026',
+    homeForm: [5, 5, 5, 4, 3],
+    awayForm: [4, 5, 3, 5, 5],
+    homeH2h: [5, 3, 5, 3, 5],
+    homeAvgScored: 2.60,
+    homeAvgConceded: 1.05,
+    awayAvgScored: 2.30,
+    awayAvgConceded: 1.15,
+    weather: 'Warm',
+    temp: '24°C',
+    humidity: '45%',
+  },
+  {
+    id: 'm3',
+    league: 'seriea',
+    leagueName: 'Serie A',
+    homeTeam: 'Inter Milan',
+    awayTeam: 'AC Milan',
+    homeColor: '#0053A0',
+    awayColor: '#D3141F',
+    homeElo: 1965,
+    awayElo: 1890,
+    stadium: 'San Siro',
+    referee: 'Davide Massa',
+    date: 'September 13, 2026',
+    homeForm: [5, 4, 5, 5, 4],
+    awayForm: [3, 5, 4, 4, 5],
+    homeH2h: [5, 5, 5, 4, 3],
+    homeAvgScored: 1.95,
+    homeAvgConceded: 0.75,
+    awayAvgScored: 1.80,
+    awayAvgConceded: 1.10,
+    weather: 'Partly Cloudy',
+    temp: '21°C',
+    humidity: '55%',
+  },
+  {
+    id: 'm4',
+    league: 'bundesliga',
+    leagueName: 'Bundesliga',
+    homeTeam: 'Bayern Munich',
+    awayTeam: 'Borussia Dortmund',
+    homeColor: '#DC052D',
+    awayColor: '#FDE100',
+    homeElo: 1980,
+    awayElo: 1865,
+    stadium: 'Allianz Arena',
+    referee: 'Felix Zwayer',
+    date: 'November 07, 2026',
+    homeForm: [4, 5, 3, 5, 5],
+    awayForm: [5, 3, 5, 4, 3],
+    homeH2h: [5, 5, 4, 5, 3],
+    homeAvgScored: 2.85,
+    homeAvgConceded: 1.20,
+    awayAvgScored: 2.15,
+    awayAvgConceded: 1.35,
+    weather: 'Light Rain',
+    temp: '11°C',
+    humidity: '80%',
+  },
+  {
+    id: 'm5',
+    league: 'ucl',
+    leagueName: 'UEFA Champions League',
+    homeTeam: 'Real Madrid',
+    awayTeam: 'Manchester City',
+    homeColor: '#FFFFFF',
+    awayColor: '#6CABDD',
+    homeElo: 2060,
+    awayElo: 2045,
+    stadium: 'Santiago Bernabéu',
+    referee: 'Szymon Marciniak',
+    date: 'September 16, 2026',
+    homeForm: [5, 4, 5, 5, 4],
+    awayForm: [5, 5, 4, 3, 5],
+    homeH2h: [4, 3, 4, 3, 5],
+    homeAvgScored: 2.55,
+    homeAvgConceded: 1.00,
+    awayAvgScored: 2.40,
+    awayAvgConceded: 0.90,
+    weather: 'Clear Night',
+    temp: '19°C',
+    humidity: '50%',
+  },
+  {
+    id: 'm6',
+    league: 'worldcup',
+    leagueName: 'FIFA World Cup',
+    homeTeam: 'Argentina',
+    awayTeam: 'France',
+    homeColor: '#75AADB',
+    awayColor: '#002395',
+    homeElo: 2075,
+    awayElo: 2050,
+    stadium: 'MetLife Stadium (NJ)',
+    referee: 'Anthony Taylor',
+    date: 'July 19, 2026',
+    homeForm: [5, 5, 4, 5, 5],
+    awayForm: [5, 5, 5, 3, 5],
+    homeH2h: [4, 5, 3, 5, 3],
+    homeAvgScored: 2.30,
+    homeAvgConceded: 0.70,
+    awayAvgScored: 2.40,
+    awayAvgConceded: 0.80,
+    weather: 'Clear Night',
+    temp: '24°C',
+    humidity: '50%',
+  },
+  {
+    id: 'm7',
+    league: 'pl',
+    leagueName: 'Premier League',
+    homeTeam: 'Liverpool',
+    awayTeam: 'Chelsea',
+    homeColor: '#C8102E',
+    awayColor: '#034694',
+    homeElo: 1970,
+    awayElo: 1820,
+    stadium: 'Anfield',
+    referee: 'Anthony Taylor',
+    date: 'August 22, 2026',
+    homeForm: [4, 5, 5, 3, 4],
+    awayForm: [3, 4, 3, 5, 4],
+    homeH2h: [4, 4, 5, 3, 5],
+    homeAvgScored: 2.15,
+    homeAvgConceded: 1.10,
+    awayAvgScored: 1.70,
+    awayAvgConceded: 1.40,
+    weather: 'Overcast',
+    temp: '17°C',
+    humidity: '75%',
+  },
+  {
+    id: 'm8',
+    league: 'pl',
+    leagueName: 'Premier League',
+    homeTeam: 'Manchester United',
+    awayTeam: 'Manchester City',
+    homeColor: '#DA291C',
+    awayColor: '#6CABDD',
+    homeElo: 1885,
+    awayElo: 2045,
+    stadium: 'Old Trafford',
+    referee: 'Jarred Gillett',
+    date: 'September 27, 2026',
+    homeForm: [4, 3, 5, 4, 3],
+    awayForm: [5, 5, 4, 5, 5],
+    homeH2h: [3, 3, 3, 5, 5],
+    homeAvgScored: 1.85,
+    homeAvgConceded: 1.25,
+    awayAvgScored: 2.45,
+    awayAvgConceded: 0.95,
+    weather: 'Rain',
+    temp: '14°C',
+    humidity: '90%',
+  },
+  {
+    id: 'm9',
+    league: 'laliga',
+    leagueName: 'La Liga',
+    homeTeam: 'Atletico Madrid',
+    awayTeam: 'Real Madrid',
+    homeColor: '#CB3524',
+    awayColor: '#FFFFFF',
+    homeElo: 1940,
+    awayElo: 2060,
+    stadium: 'Cívitas Metropolitano',
+    referee: 'José María Sánchez Martínez',
+    date: 'September 20, 2026',
+    homeForm: [5, 4, 3, 5, 4],
+    awayForm: [5, 5, 5, 4, 5],
+    homeH2h: [4, 3, 5, 3, 4],
+    homeAvgScored: 1.90,
+    homeAvgConceded: 1.00,
+    awayAvgScored: 2.60,
+    awayAvgConceded: 1.05,
+    weather: 'Clear Night',
+    temp: '22°C',
+    humidity: '40%',
+  },
+  {
+    id: 'm10',
+    league: 'bundesliga',
+    leagueName: 'Bundesliga',
+    homeTeam: 'Bayer Leverkusen',
+    awayTeam: 'Bayern Munich',
+    homeColor: '#E32221',
+    awayColor: '#DC052D',
+    homeElo: 1955,
+    awayElo: 1980,
+    stadium: 'BayArena',
+    referee: 'Daniel Siebert',
+    date: 'October 17, 2026',
+    homeForm: [5, 4, 5, 4, 5],
+    awayForm: [4, 5, 3, 5, 5],
+    homeH2h: [5, 4, 4, 3, 5],
+    homeAvgScored: 2.35,
+    homeAvgConceded: 1.15,
+    awayAvgScored: 2.85,
+    awayAvgConceded: 1.20,
+    weather: 'Partly Cloudy',
+    temp: '13°C',
+    humidity: '65%',
+  },
+  {
+    id: 'm11',
+    league: 'ligue1',
+    leagueName: 'Ligue 1',
+    homeTeam: 'Paris Saint-Germain',
+    awayTeam: 'Marseille',
+    homeColor: '#002F6C',
+    awayColor: '#00A2E8',
+    homeElo: 1930,
+    awayElo: 1795,
+    stadium: 'Parc des Princes',
+    referee: 'Clément Turpin',
+    date: 'November 22, 2026',
+    homeForm: [5, 5, 4, 5, 4],
+    awayForm: [4, 3, 5, 4, 3],
+    homeH2h: [5, 5, 3, 5, 4],
+    homeAvgScored: 2.50,
+    homeAvgConceded: 1.10,
+    awayAvgScored: 1.65,
+    awayAvgConceded: 1.30,
+    weather: 'Cold Night',
+    temp: '9°C',
+    humidity: '80%',
+  },
+  {
+    id: 'm12',
+    league: 'ucl',
+    leagueName: 'UEFA Champions League',
+    homeTeam: 'Bayern Munich',
+    awayTeam: 'Paris Saint-Germain',
+    homeColor: '#DC052D',
+    awayColor: '#002F6C',
+    homeElo: 1980,
+    awayElo: 1930,
+    stadium: 'Allianz Arena',
+    referee: 'Danny Makkelie',
+    date: 'October 21, 2026',
+    homeForm: [4, 5, 3, 5, 5],
+    awayForm: [5, 5, 4, 5, 4],
+    homeH2h: [5, 3, 5, 4, 3],
+    homeAvgScored: 2.85,
+    homeAvgConceded: 1.20,
+    awayAvgScored: 2.50,
+    awayAvgConceded: 1.10,
+    weather: 'Foggy Night',
+    temp: '8°C',
+    humidity: '90%',
+  },
+  {
+    id: 'm13',
+    league: 'worldcup',
+    leagueName: 'FIFA World Cup',
+    homeTeam: 'USA',
+    awayTeam: 'England',
+    homeColor: '#0A2240',
+    awayColor: '#FFFFFF',
+    homeElo: 1845,
+    awayElo: 1980,
+    stadium: 'SoFi Stadium (LA)',
+    referee: 'Jesús Valenzuela',
+    date: 'July 04, 2026',
+    homeForm: [4, 5, 3, 4, 5],
+    awayForm: [5, 4, 5, 5, 4],
+    homeH2h: [4, 3, 4, 5, 3],
+    homeAvgScored: 1.80,
+    homeAvgConceded: 1.20,
+    awayAvgScored: 2.20,
+    awayAvgConceded: 0.90,
+    weather: 'Sunny',
+    temp: '27°C',
+    humidity: '40%',
+  },
+  {
+    id: 'm14',
+    league: 'worldcup',
+    leagueName: 'FIFA World Cup',
+    homeTeam: 'Brazil',
+    awayTeam: 'Germany',
+    homeColor: '#FFDF00',
+    awayColor: '#FFFFFF',
+    homeElo: 2010,
+    awayElo: 1960,
+    stadium: 'Azteca Stadium (MEX)',
+    referee: 'Wilmar Roldán',
+    date: 'July 12, 2026',
+    homeForm: [5, 4, 5, 3, 5],
+    awayForm: [4, 5, 4, 5, 3],
+    homeH2h: [5, 3, 5, 3, 4],
+    homeAvgScored: 2.10,
+    homeAvgConceded: 1.00,
+    awayAvgScored: 2.05,
+    awayAvgConceded: 1.15,
+    weather: 'Clear Evening',
+    temp: '23°C',
+    humidity: '55%',
+  },
+  {
+    id: 'm15',
+    league: 'worldcup',
+    leagueName: 'FIFA World Cup',
+    homeTeam: 'Spain',
+    awayTeam: 'Italy',
+    homeColor: '#C60B1E',
+    awayColor: '#0066BC',
+    homeElo: 1995,
+    awayElo: 1920,
+    stadium: 'Hard Rock Stadium (MIA)',
+    referee: 'Slavko Vinčić',
+    date: 'June 30, 2026',
+    homeForm: [5, 5, 4, 5, 4],
+    awayForm: [3, 5, 4, 4, 5],
+    homeH2h: [4, 4, 5, 3, 5],
+    homeAvgScored: 2.25,
+    homeAvgConceded: 0.95,
+    awayAvgScored: 1.75,
+    awayAvgConceded: 1.10,
+    weather: 'Humid',
+    temp: '29°C',
+    humidity: '75%',
+  }
+];
+
+const PREDICTIVE_LEAGUE_TABLE = [
+  { rank: 1, team: 'Manchester City', played: 30, points: 72, goalDiff: 48, championChance: 54, top4Chance: 99, relegationChance: 0 },
+  { rank: 2, team: 'Arsenal', played: 30, points: 68, goalDiff: 39, championChance: 28, top4Chance: 98, relegationChance: 0 },
+  { rank: 3, team: 'Liverpool', played: 30, points: 64, goalDiff: 35, championChance: 12, top4Chance: 94, relegationChance: 0 },
+  { rank: 4, team: 'Aston Villa', played: 30, points: 58, goalDiff: 20, championChance: 4, top4Chance: 62, relegationChance: 0 },
+  { rank: 5, team: 'Tottenham Hotspur', played: 30, points: 55, goalDiff: 15, championChance: 1, top4Chance: 35, relegationChance: 0 },
+  { rank: 6, team: 'Manchester United', played: 30, points: 52, goalDiff: 8, championChance: 0.5, top4Chance: 10, relegationChance: 0 },
+  { rank: 7, team: 'Newcastle United', played: 30, points: 49, goalDiff: 6, championChance: 0.1, top4Chance: 2, relegationChance: 0.1 },
+];
+
+const MODELS = [
+  { id: 'xgboost', name: 'XGBoost Classifier v2.4', description: 'Gradient boosting model focusing heavily on modern features, high precision.', confidenceScale: 1.05 },
+  { id: 'lightgbm', name: 'LightGBM Ensemble', description: 'Fast leaf-wise tree growth, excellent with dynamic squad parameters.', confidenceScale: 1.00 },
+  { id: 'randomforest', name: 'Random Forest Regressor', description: 'Bagging algorithm minimizing variance. Highly balanced outputs.', confidenceScale: 0.95 },
+  { id: 'dnn', name: 'Deep Neural Network (PyTorch)', description: 'Multi-layer perceptron capturing complex interactions & non-linear form trends.', confidenceScale: 1.15 },
+  { id: 'logistic', name: 'Logistic Regression (Baseline)', description: 'Traditional statistical model primarily weighted on historical Elo & home advantage.', confidenceScale: 0.85 }
+];
+
+export default function App() {
+  // ==========================================
+  // APP STATE
+  // ==========================================
+  const [selectedLeague, setSelectedLeague] = useState('all');
+  const [selectedMatch, setSelectedMatch] = useState(PRESET_MATCHES[0]);
+  const [selectedModel, setSelectedModel] = useState(MODELS[0]);
+  
+  // Custom Simulator Parameters
+  const [homeAdvantage, setHomeAdvantage] = useState(60); // Elo boost representation
+  const [homeInjuries, setHomeInjuries] = useState(0); // 0-5 key players missing
+  const [awayInjuries, setAwayInjuries] = useState(0); // 0-5 key players missing
+  const [weatherCondition, setWeatherCondition] = useState('clear'); // clear, rain, wind
+  const [homeMorale, setHomeMorale] = useState(0); // -20 to 20 morale adjustment
+  const [awayMorale, setAwayMorale] = useState(0); // -20 to 20 morale adjustment
+
+  // Live Simulation state
+  const [isLiveMode, setIsLiveMode] = useState(false);
+  const [liveMinute, setLiveMinute] = useState(0);
+  const [liveHomeScore, setLiveHomeScore] = useState(0);
+  const [liveAwayScore, setLiveAwayScore] = useState(0);
+  const [liveHomeRedCards, setLiveHomeRedCards] = useState(0);
+  const [liveAwayRedCards, setLiveAwayRedCards] = useState(0);
+  const [liveHomeShotsOnTarget, setLiveHomeShotsOnTarget] = useState(3);
+  const [liveAwayShotsOnTarget, setLiveAwayShotsOnTarget] = useState(3);
+
+  // User Interactive Features
+  const [favorites, setFavorites] = useState(['m1']);
+  const [savedPredictions, setSavedPredictions] = useState([]);
+  const [isAlertActive, setIsAlertActive] = useState(false);
+  const [simulationRunning, setSimulationRunning] = useState(false);
+  const [monteCarloResults, setMonteCarloResults] = useState(null);
+
+  // Search filter
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Synchronize state when selectedMatch changes to reset live-sim and parameters
+  useEffect(() => {
+    setIsLiveMode(false);
+    setLiveMinute(0);
+    setLiveHomeScore(0);
+    setLiveAwayScore(0);
+    setLiveHomeRedCards(0);
+    setLiveAwayRedCards(0);
+    setLiveHomeShotsOnTarget(3);
+    setLiveAwayShotsOnTarget(3);
+    setHomeInjuries(0);
+    setAwayInjuries(0);
+    setHomeMorale(0);
+    setAwayMorale(0);
+    setMonteCarloResults(null);
+  }, [selectedMatch]);
+
+  // Filtered matches list
+  const filteredMatches = useMemo(() => {
+    return PRESET_MATCHES.filter((m) => {
+      const matchesLeague = selectedLeague === 'all' || m.league === selectedLeague;
+      const matchesSearch =
+        m.homeTeam.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.awayTeam.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.leagueName.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesLeague && matchesSearch;
+    });
+  }, [selectedLeague, searchQuery]);
+
+  // ==========================================
+  // PROBABILITY PREDICTION ENGINE (MATHEMATICAL MODEL)
+  // ==========================================
+  const predictions = useMemo(() => {
+    // 1. Base Elo calculations
+    const baseHomeElo = selectedMatch.homeElo + homeAdvantage + homeMorale * 3;
+    const baseAwayElo = selectedMatch.awayElo + awayMorale * 3;
+
+    // Apply injury penalties (-30 Elo equivalent per key player missing)
+    const activeHomeElo = baseHomeElo - homeInjuries * 30;
+    const activeAwayElo = baseAwayElo - awayInjuries * 30;
+
+    // Elo difference
+    const eloDifference = activeHomeElo - activeAwayElo;
+
+    // Base probability derived from Elo difference (standard logistic curve)
+    // 1 / (1 + 10^(-diff / 400))
+    const expectedHomeScore = 1 / (1 + Math.pow(10, -eloDifference / 400));
+    
+    // Scale Elo expectation to football outcomes (W, D, L)
+    // Home win probability starts centered around Elo expectancy but with draw allowance
+    let homeWin = expectedHomeScore * 0.76;
+    let awayWin = (1 - expectedHomeScore) * 0.70;
+    let draw = 1.0 - (homeWin + awayWin);
+
+    // Weather adjustments
+    if (weatherCondition === 'rain') {
+      // Rain increases variance, making draws or underdog wins slightly more probable
+      draw += 0.04;
+      homeWin -= 0.02;
+      awayWin -= 0.02;
+    } else if (weatherCondition === 'wind') {
+      // Wind hampers high passing teams, leveler effect
+      draw += 0.02;
+      if (homeWin > awayWin) {
+        homeWin -= 0.03;
+        awayWin += 0.01;
+      } else {
+        awayWin -= 0.03;
+        homeWin += 0.01;
+      }
+    }
+
+    // Model Specific Distortions (Simulating ML algorithm styles)
+    const scale = selectedModel.confidenceScale;
+    if (scale !== 1.0) {
+      // Sharp models drive probabilities to extremes, conservative push to center (draw)
+      const center = 1/3;
+      homeWin = center + (homeWin - center) * scale;
+      awayWin = center + (awayWin - center) * scale;
+      draw = 1.0 - (homeWin + awayWin);
+    }
+
+    // ==========================================
+    // LIVE MATCH STATE OVERRIDE (IF LIVE ACTIVE)
+    // ==========================================
+    if (isLiveMode) {
+      const scoreDiff = liveHomeScore - liveAwayScore;
+      const pctTimePassed = liveMinute / 90;
+
+      // Simple real-time update model
+      // As time passes, current leading score gets heavily protected. Draws become imminent if score is level.
+      let liveHomeBase = homeWin;
+      let liveAwayBase = awayWin;
+      let liveDrawBase = draw;
+
+      // Adjust for Red Cards (-15% probability impact per red card)
+      liveHomeBase -= liveHomeRedCards * 0.15;
+      liveAwayBase -= liveAwayRedCards * 0.15;
+
+      // Adjust for shots on target
+      const shotDiff = liveHomeShotsOnTarget - liveAwayShotsOnTarget;
+      liveHomeBase += shotDiff * 0.015;
+      liveAwayBase -= shotDiff * 0.015;
+
+      if (scoreDiff > 0) {
+        // Home team is leading
+        const leadFactor = Math.min(1.0, pctTimePassed + 0.1 * scoreDiff);
+        liveHomeBase = liveHomeBase * (1 - leadFactor) + (0.98 * leadFactor);
+        liveAwayBase = liveAwayBase * (1 - leadFactor);
+        liveDrawBase = 1.0 - (liveHomeBase + liveAwayBase);
+      } else if (scoreDiff < 0) {
+        // Away team is leading
+        const absDiff = Math.abs(scoreDiff);
+        const leadFactor = Math.min(1.0, pctTimePassed + 0.1 * absDiff);
+        liveAwayBase = liveAwayBase * (1 - leadFactor) + (0.98 * leadFactor);
+        liveHomeBase = liveHomeBase * (1 - leadFactor);
+        liveDrawBase = 1.0 - (liveHomeBase + liveAwayBase);
+      } else {
+        // It's a draw currently
+        // As time approaches 90, draw probability spikes dramatically
+        const drawSqueeze = Math.pow(pctTimePassed, 2) * 0.75;
+        liveDrawBase = liveDrawBase * (1 - drawSqueeze) + (0.95 * drawSqueeze);
+        // Normalize the rest
+        const remainder = 1.0 - liveDrawBase;
+        const totalWinP = liveHomeBase + liveAwayBase || 1;
+        liveHomeBase = (liveHomeBase / totalWinP) * remainder;
+        liveAwayBase = (liveAwayBase / totalWinP) * remainder;
+      }
+
+      homeWin = Math.max(0.01, Math.min(0.98, liveHomeBase));
+      awayWin = Math.max(0.01, Math.min(0.98, liveAwayBase));
+      draw = 1.0 - (homeWin + awayWin);
+    }
+
+    // Ensure mathematical limits
+    const total = homeWin + draw + awayWin;
+    homeWin = homeWin / total;
+    draw = draw / total;
+    awayWin = awayWin / total;
+
+    // Expected goals calculations (Poisson foundation)
+    let homeXG = selectedMatch.homeAvgScored * (1 + (eloDifference / 1000));
+    let awayXG = selectedMatch.awayAvgScored * (1 - (eloDifference / 1000));
+
+    // Live adjustments to XG
+    if (isLiveMode) {
+      homeXG = (homeXG * (1 - liveMinute/90)) + (liveHomeScore * 0.4) + (liveHomeShotsOnTarget * 0.1);
+      awayXG = (awayXG * (1 - liveMinute/90)) + (liveAwayScore * 0.4) + (liveAwayShotsOnTarget * 0.1);
+    }
+
+    // Apply injury dampeners to xG
+    homeXG = Math.max(0.2, homeXG - homeInjuries * 0.25);
+    awayXG = Math.max(0.2, awayXG - awayInjuries * 0.25);
+
+    // Confidence Level based on model predictability and team elo differences
+    let confidenceRating = 50 + Math.abs(activeHomeElo - activeAwayElo) * 0.15;
+    if (isLiveMode) {
+      // Live confidence increases as match approaches completion
+      confidenceRating += (liveMinute * 0.45);
+    }
+    confidenceRating = Math.min(99, Math.max(35, confidenceRating));
+
+    let confidenceTier = 'Medium';
+    if (confidenceRating >= 90) confidenceTier = 'Very High';
+    else if (confidenceRating >= 75) confidenceTier = 'High';
+    else if (confidenceRating >= 60) confidenceTier = 'Medium';
+    else confidenceTier = 'Low';
+
+    return {
+      homeWin: Math.round(homeWin * 100),
+      draw: Math.round(draw * 100),
+      awayWin: Math.round(awayWin * 100),
+      homeXG: parseFloat(homeXG.toFixed(2)),
+      awayXG: parseFloat(awayXG.toFixed(2)),
+      confidence: Math.round(confidenceRating),
+      confidenceTier,
+    };
+  }, [
+    selectedMatch,
+    selectedModel,
+    homeAdvantage,
+    homeInjuries,
+    awayInjuries,
+    weatherCondition,
+    homeMorale,
+    awayMorale,
+    isLiveMode,
+    liveMinute,
+    liveHomeScore,
+    liveAwayScore,
+    liveHomeRedCards,
+    liveAwayRedCards,
+    liveHomeShotsOnTarget,
+    liveAwayShotsOnTarget
+  ]);
+
+  // ==========================================
+  // POISSON DISTRIBUTION GENERATOR FOR SCORES
+  // ==========================================
+  const scorelineProbabilities = useMemo(() => {
+    const λ = predictions.homeXG; // Home mean
+    const μ = predictions.awayXG; // Away mean
+
+    const poisson = (k, mean) => {
+      const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
+      return (Math.pow(mean, k) * Math.exp(-mean)) / factorial(k);
+    };
+
+    const scores = [];
+    for (let h = 0; h <= 4; h++) {
+      for (let a = 0; a <= 4; a++) {
+        const prob = poisson(h, λ) * poisson(a, μ);
+        scores.push({
+          score: `${h}-${a}`,
+          probability: prob,
+          homeGoals: h,
+          awayGoals: a,
+        });
+      }
+    }
+
+    // Sort by highest probability
+    scores.sort((a, b) => b.probability - a.probability);
+
+    // Sum probabilities to normalize top scores to 100% slice
+    const totalProb = scores.reduce((acc, curr) => acc + curr.probability, 0);
+    return scores.slice(0, 5).map((s) => ({
+      ...s,
+      percentage: Math.round((s.probability / totalProb) * 100 * 0.85), // Scaled cleanly
+    }));
+  }, [predictions.homeXG, predictions.awayXG]);
+
+  // ==========================================
+  // BETTING INSIGHTS CALCULATION
+  // ==========================================
+  const bettingInsights = useMemo(() => {
+    const λ = predictions.homeXG;
+    const μ = predictions.awayXG;
+
+    // Over Under 2.5 probability estimation
+    // P(Goals <= 2) = P(0-0) + P(1-0) + P(0-1) + P(1-1) + P(2-0) + P(0-2)
+    const poissonProb = (h, a) => {
+      const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
+      return ((Math.pow(λ, h) * Math.exp(-λ)) / factorial(h)) * ((Math.pow(μ, a) * Math.exp(-μ)) / factorial(a));
+    };
+
+    const under2_5 = poissonProb(0,0) + poissonProb(1,0) + poissonProb(0,1) + 
+                     poissonProb(1,1) + poissonProb(2,0) + poissonProb(0,2);
+    const over2_5 = 1 - under2_5;
+
+    // Both Teams to Score (BTTS)
+    // 1 - P(Home 0) - P(Away 0) + P(0-0)
+    const homeZero = Math.exp(-λ);
+    const awayZero = Math.exp(-μ);
+    const btts = (1 - homeZero) * (1 - awayZero);
+
+    // Clean sheet probabilities
+    const homeCleanSheet = homeZero;
+    const awayCleanSheet = awayZero;
+
+    return {
+      over2_5: Math.round(over2_5 * 100),
+      under2_5: Math.round(under2_5 * 100),
+      btts: Math.round(btts * 100),
+      homeCleanSheet: Math.round(homeCleanSheet * 100),
+      awayCleanSheet: Math.round(awayCleanSheet * 100),
+      firstToScore: λ > μ ? 'Home Team' : 'Away Team',
+    };
+  }, [predictions.homeXG, predictions.awayXG]);
+
+  // ==========================================
+  // MONTE CARLO SIMULATOR RUNNER
+  // ==========================================
+  const runMonteCarloSimulation = () => {
+    setSimulationRunning(true);
+    setMonteCarloResults(null);
+
+    setTimeout(() => {
+      // Simulate 10,000 matches with slightly randomized form fluctuation
+      const simulations = 10000;
+      let homeWins = 0;
+      let draws = 0;
+      let awayWins = 0;
+      const goalsScoredFreq = { home: Array(8).fill(0), away: Array(8).fill(0) };
+
+      for (let i = 0; i < simulations; i++) {
+        // Dynamic random parameters representing simulation variations
+        const noise = (Math.random() - 0.5) * 0.3; // minor variation per simulation
+        const currentHomeXG = Math.max(0, predictions.homeXG + noise);
+        const currentAwayXG = Math.max(0, predictions.awayXG - noise);
+
+        // Poisson generation of match score
+        const poissonSample = (lambda) => {
+          let L = Math.exp(-lambda);
+          let k = 0;
+          let p = 1;
+          do {
+            k++;
+            p *= Math.random();
+          } while (p > L);
+          return k - 1;
+        };
+
+        const homeSampleGoals = poissonSample(currentHomeXG);
+        const awaySampleGoals = poissonSample(currentAwayXG);
+
+        if (homeSampleGoals > awaySampleGoals) homeWins++;
+        else if (homeSampleGoals < awaySampleGoals) awayWins++;
+        else draws++;
+
+        if (homeSampleGoals < 8) goalsScoredFreq.home[homeSampleGoals]++;
+        if (awaySampleGoals < 8) goalsScoredFreq.away[awaySampleGoals]++;
+      }
+
+      setMonteCarloResults({
+        homeWinPct: ((homeWins / simulations) * 100).toFixed(1),
+        drawPct: ((draws / simulations) * 100).toFixed(1),
+        awayWinPct: ((awayWins / simulations) * 100).toFixed(1),
+        goalsScoredFreq,
+      });
+      setSimulationRunning(false);
+    }, 1200); // UI visual timeout
+  };
+
+  // ==========================================
+  // UTILITIES & USER INTERACTIONS
+  // ==========================================
+  const toggleFavorite = (id) => {
+    if (favorites.includes(id)) {
+      setFavorites(favorites.filter((f) => f !== id));
+    } else {
+      setFavorites([...favorites, id]);
+    }
+  };
+
+  const handleSavePrediction = () => {
+    const newSaved = {
+      id: Date.now(),
+      match: selectedMatch,
+      model: selectedModel,
+      predictions: { ...predictions },
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+    setSavedPredictions([newSaved, ...savedPredictions]);
+    // Simple custom notification alert
+    setIsAlertActive(true);
+    setTimeout(() => setIsAlertActive(false), 2000);
+  };
+
+  const handleDeletePrediction = (id) => {
+    setSavedPredictions(savedPredictions.filter((p) => p.id !== id));
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
+      
+      {/* ==========================================
+          HEADER SECTION
+          ========================================== */}
+      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 py-3 lg:px-8">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          
+          {/* Logo & Branding */}
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-emerald-500/10 rounded-xl border border-emerald-500/30 text-emerald-400">
+              <svg className="w-8 h-8 animate-spin-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                <path d="M2 12h20" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-xl font-black tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                OCTANE AI
+              </h1>
+              <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
+                Football Match Win Predictor
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Stats Banner */}
+          <div className="hidden lg:flex items-center gap-6 text-xs text-slate-400 bg-slate-950/60 rounded-xl py-2 px-4 border border-slate-800">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Predictive Log Loss: <strong className="text-slate-200">0.514</strong></span>
+            </div>
+            <div className="h-4 w-px bg-slate-800"></div>
+            <div>Model Accuracy: <strong className="text-emerald-400">81.4%</strong></div>
+            <div className="h-4 w-px bg-slate-800"></div>
+            <div>Simulations Active: <strong className="text-cyan-400">10,000 / sec</strong></div>
+          </div>
+
+          {/* Favorites and Save Bar */}
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={handleSavePrediction}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 font-bold hover:brightness-110 active:scale-95 transition text-sm shadow-lg shadow-emerald-500/10"
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+              </svg>
+              Save Prediction
+            </button>
+          </div>
+
+        </div>
+      </header>
+
+      {/* Floating Alert Popups */}
+      {isAlertActive && (
+        <div className="fixed top-20 right-4 bg-emerald-500 text-slate-950 py-3 px-6 rounded-xl font-bold shadow-2xl z-50 animate-bounce flex items-center gap-2">
+          <span>✓ Prediction successfully saved to history!</span>
+        </div>
+      )}
+
+      {/* ==========================================
+          MAIN LAYOUT CONTAINER
+          ========================================== */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* ==========================================
+            LEFT PANEL: MATCH SELECTOR & MODEL CONFIG (4 COLS)
+            ========================================== */}
+        <div className="lg:col-span-4 flex flex-col gap-6">
+          
+          {/* Leagues Scroller / Filter */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <h3 className="text-sm font-bold uppercase text-slate-400 mb-3 tracking-wider flex items-center justify-between">
+              <span>Leagues & Tournaments</span>
+              <span className="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">{PRESET_MATCHES.length} matches</span>
+            </h3>
+
+            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+              {LEAGUES.map((l) => (
+                <button
+                  key={l.id}
+                  onClick={() => setSelectedLeague(l.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border ${
+                    selectedLeague === l.id
+                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                      : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200'
+                  }`}
+                >
+                  <span className="mr-1">{l.icon}</span> {l.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Quick Search Box */}
+            <div className="relative mt-3">
+              <input
+                type="text"
+                placeholder="Search teams or venues..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 pl-9 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition"
+              />
+              <svg className="w-4 h-4 text-slate-500 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+          </div>
+
+          {/* Fixtures List */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col min-h-[300px]">
+            <h3 className="text-sm font-bold uppercase text-slate-400 mb-3 tracking-wider">Scheduled Fixtures</h3>
+            
+            <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[350px] pr-1">
+              {filteredMatches.length === 0 ? (
+                <div className="text-center py-8 text-slate-500 text-sm">
+                  No active matches found matching the criteria.
+                </div>
+              ) : (
+                filteredMatches.map((match) => {
+                  const isFav = favorites.includes(match.id);
+                  const isSelected = selectedMatch.id === match.id;
+                  return (
+                    <div
+                      key={match.id}
+                      onClick={() => setSelectedMatch(match)}
+                      className={`p-3.5 rounded-xl cursor-pointer transition-all duration-200 border relative ${
+                        isSelected
+                          ? 'bg-gradient-to-r from-slate-800/80 to-slate-800/40 border-emerald-500/40 shadow-md shadow-emerald-500/5'
+                          : 'bg-slate-950/40 border-slate-800/60 hover:border-slate-700 hover:bg-slate-950/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                        <span className="font-semibold tracking-wider uppercase text-emerald-400">
+                          {match.leagueName}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span>{match.date}</span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFavorite(match.id);
+                            }}
+                            className="text-slate-500 hover:text-rose-500 transition"
+                          >
+                            <svg className={`w-3.5 h-3.5 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col gap-1">
+                          <span className="font-bold text-sm text-slate-200 flex items-center gap-1.5">
+                            <span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-400" style={{ backgroundColor: match.homeColor }}></span>
+                            {match.homeTeam}
+                          </span>
+                          <span className="font-bold text-sm text-slate-200 flex items-center gap-1.5">
+                            <span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-400" style={{ backgroundColor: match.awayColor }}></span>
+                            {match.awayTeam}
+                          </span>
+                        </div>
+                        <div className="text-right flex flex-col items-end">
+                          <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                            Elo Diff: {Math.abs(match.homeElo - match.awayElo)}
+                          </span>
+                          <span className="text-xs text-slate-500 mt-1">{match.stadium}</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Model Selection Panel */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <h3 className="text-sm font-bold uppercase text-slate-400 mb-3 tracking-wider flex items-center gap-2">
+              <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+              </svg>
+              Selected AI Algorithm
+            </h3>
+            
+            <div className="space-y-2">
+              {MODELS.map((m) => (
+                <div
+                  key={m.id}
+                  onClick={() => setSelectedModel(m)}
+                  className={`p-2.5 rounded-xl cursor-pointer transition-all border ${
+                    selectedModel.id === m.id
+                      ? 'bg-slate-950 border-cyan-500/50'
+                      : 'bg-slate-950/40 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-bold ${selectedModel.id === m.id ? 'text-cyan-400' : 'text-slate-300'}`}>
+                      {m.name}
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.2 bg-slate-800 text-slate-400 rounded-full">
+                      Scale: {m.confidenceScale}x
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">{m.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+        {/* ==========================================
+            CENTER PANEL: PREDICTOR GAUGE & SIMULATORS (5 COLS)
+            ========================================== */}
+        <div className="lg:col-span-5 flex flex-col gap-6">
+          
+          {/* Match Dashboard Top Card */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+            
+            {/* Visual Matchup Header */}
+            <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 p-6 text-center border-b border-slate-800 relative">
+              <span className="absolute top-3 left-4 bg-slate-800 text-emerald-400 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border border-slate-700">
+                {selectedMatch.leagueName}
+              </span>
+
+              {isLiveMode && (
+                <span className="absolute top-3 right-4 bg-rose-500/20 text-rose-400 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-rose-500/40 animate-pulse">
+                  ● LIVE SIMULATING
+                </span>
+              )}
+
+              <div className="flex items-center justify-center gap-6 mt-4">
+                
+                {/* Home Team */}
+                <div className="flex-1 flex flex-col items-center">
+                  <div 
+                    className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-black text-slate-950 border-4 border-slate-800 shadow-md"
+                    style={{ backgroundColor: selectedMatch.homeColor }}
+                  >
+                    {selectedMatch.homeTeam.substring(0,2).toUpperCase()}
+                  </div>
+                  <h4 className="text-slate-100 font-extrabold mt-2 text-sm text-center leading-tight">
+                    {selectedMatch.homeTeam}
+                  </h4>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Elo {selectedMatch.homeElo}</p>
+                </div>
+
+                {/* VS Element */}
+                <div className="flex flex-col items-center justify-center">
+                  <div className="text-slate-600 font-black italic text-lg tracking-widest uppercase">VS</div>
+                  {isLiveMode ? (
+                    <div className="bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 mt-1">
+                      <span className="text-xl font-mono font-black text-emerald-400">
+                        {liveHomeScore} - {liveAwayScore}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-500 font-semibold">{selectedMatch.date}</span>
+                  )}
+                </div>
+
+                {/* Away Team */}
+                <div className="flex-1 flex flex-col items-center">
+                  <div 
+                    className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-black text-slate-950 border-4 border-slate-800 shadow-md"
+                    style={{ backgroundColor: selectedMatch.awayColor }}
+                  >
+                    {selectedMatch.awayTeam.substring(0,2).toUpperCase()}
+                  </div>
+                  <h4 className="text-slate-100 font-extrabold mt-2 text-sm text-center leading-tight">
+                    {selectedMatch.awayTeam}
+                  </h4>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Elo {selectedMatch.awayElo}</p>
+                </div>
+
+              </div>
+
+              {/* Pitch Info */}
+              <div className="mt-5 grid grid-cols-3 gap-2 text-[10px] text-slate-400 bg-slate-900/60 p-2 rounded-xl border border-slate-800">
+                <div>🏟 {selectedMatch.stadium}</div>
+                <div>🏁 {selectedMatch.referee}</div>
+                <div>🌦 {selectedMatch.weather} ({selectedMatch.temp})</div>
+              </div>
+            </div>
+
+            {/* Win Probability Gauge Presentation */}
+            <div className="p-6">
+              <h3 className="text-xs font-bold uppercase text-slate-400 mb-3 tracking-wider text-center">
+                Match Win Probabilities
+              </h3>
+
+              {/* Mega Progress Bar */}
+              <div className="h-6 w-full rounded-full overflow-hidden flex bg-slate-950 border border-slate-800 p-0.5 shadow-inner">
+                <div 
+                  className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full flex items-center justify-center text-[10px] font-black text-slate-950 transition-all duration-500 rounded-l-full"
+                  style={{ width: `${predictions.homeWin}%` }}
+                >
+                  {predictions.homeWin > 15 && `HOME ${predictions.homeWin}%`}
+                </div>
+                <div 
+                  className="bg-slate-700 h-full flex items-center justify-center text-[10px] font-black text-slate-100 transition-all duration-500"
+                  style={{ width: `${predictions.draw}%` }}
+                >
+                  {predictions.draw > 15 && `DRAW ${predictions.draw}%`}
+                </div>
+                <div 
+                  className="bg-gradient-to-r from-rose-500 to-orange-500 h-full flex items-center justify-center text-[10px] font-black text-slate-950 transition-all duration-500 rounded-r-full"
+                  style={{ width: `${predictions.awayWin}%` }}
+                >
+                  {predictions.awayWin > 15 && `AWAY ${predictions.awayWin}%`}
+                </div>
+              </div>
+
+              {/* Percent Detail Cards */}
+              <div className="grid grid-cols-3 gap-3 mt-4">
+                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800/80 text-center">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Home Win</span>
+                  <span className="text-xl font-black text-emerald-400">{predictions.homeWin}%</span>
+                </div>
+                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800/80 text-center">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Draw</span>
+                  <span className="text-xl font-black text-slate-300">{predictions.draw}%</span>
+                </div>
+                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800/80 text-center">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Away Win</span>
+                  <span className="text-xl font-black text-rose-400">{predictions.awayWin}%</span>
+                </div>
+              </div>
+
+              {/* Confidence Indicator Widget */}
+              <div className="mt-5 p-3.5 bg-slate-950/40 rounded-xl border border-slate-800/80 flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-extrabold text-slate-300">Confidence Rating</h4>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Determined by input variance and model alignment</p>
+                </div>
+                <div className="text-right">
+                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                    predictions.confidenceTier === 'Very High' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' :
+                    predictions.confidenceTier === 'High' ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40' :
+                    predictions.confidenceTier === 'Medium' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' :
+                    'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                  }`}>
+                    {predictions.confidenceTier} ({predictions.confidence}%)
+                  </span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* Explainable AI (XAI) System Section */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <h3 className="text-xs font-bold uppercase text-slate-400 mb-3 tracking-wider flex items-center gap-1.5">
+              <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Explainable AI Key Insights
+            </h3>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex items-start gap-2.5 p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-emerald-400 font-bold">✓</span>
+                <p className="text-slate-300">
+                  <strong className="text-slate-200">Elo Differential Advantage:</strong> {selectedMatch.homeTeam} holds {selectedMatch.homeElo - selectedMatch.awayElo > 0 ? 'higher' : 'lower'} fundamental ranking strength of ({Math.abs(selectedMatch.homeElo - selectedMatch.awayElo)} Elo difference).
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5 p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-emerald-400 font-bold">✓</span>
+                <p className="text-slate-300">
+                  <strong className="text-slate-200">Current Form Multipliers:</strong> Home team scored an average of {selectedMatch.homeAvgScored} goals per match. Away team conceded {selectedMatch.awayAvgConceded} in comparison.
+                </p>
+              </div>
+              
+              {/* Dynamic explanations */}
+              {homeInjuries > 0 && (
+                <div className="flex items-start gap-2.5 p-2 bg-rose-950/10 rounded-xl border border-rose-800/20">
+                  <span className="text-rose-400 font-bold">⚠️</span>
+                  <p className="text-slate-300">
+                    <strong className="text-rose-300">Home Injuries Penalties:</strong> {homeInjuries} key starter{homeInjuries > 1 ? 's are' : ' is'} out, lowering Home offensive coefficient.
+                  </p>
+                </div>
+              )}
+
+              {awayInjuries > 0 && (
+                <div className="flex items-start gap-2.5 p-2 bg-rose-950/10 rounded-xl border border-rose-800/20">
+                  <span className="text-rose-400 font-bold">⚠️</span>
+                  <p className="text-slate-300">
+                    <strong className="text-rose-300">Away Injury Imbalances:</strong> Missing {awayInjuries} squad components shifts defensive alignment significantly.
+                  </p>
+                </div>
+              )}
+
+              {Math.abs(homeMorale) > 0 && (
+                <div className="flex items-start gap-2.5 p-2 bg-cyan-950/20 rounded-xl border border-cyan-800/20">
+                  <span className="text-cyan-400 font-bold">★</span>
+                  <p className="text-slate-300">
+                    <strong className="text-cyan-300">Morale Fluctuations:</strong> Adjusted home psychological index to {homeMorale > 0 ? `+${homeMorale}` : homeMorale} Elo equivalence.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Dynamic Simulators Section */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+                Interactive Pre-Match Parameters
+              </h3>
+              <button 
+                onClick={() => {
+                  setHomeAdvantage(60);
+                  setHomeInjuries(0);
+                  setAwayInjuries(0);
+                  setWeatherCondition('clear');
+                  setHomeMorale(0);
+                  setAwayMorale(0);
+                }}
+                className="text-[10px] text-emerald-400 hover:underline cursor-pointer font-bold uppercase"
+              >
+                Reset Tuning
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              
+              {/* Home Advantage Slider */}
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-300 font-semibold">Stadium / Home Advantage Elo</span>
+                  <span className="font-bold text-emerald-400">+{homeAdvantage} Elo</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="150"
+                  value={homeAdvantage}
+                  onChange={(e) => setHomeAdvantage(Number(e.target.value))}
+                  className="w-full accent-emerald-500 bg-slate-950 rounded-lg appearance-none h-1.5"
+                />
+              </div>
+
+              {/* Injuries Grid */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 font-bold uppercase mb-1">Home Injured Starters</label>
+                  <select
+                    value={homeInjuries}
+                    onChange={(e) => setHomeInjuries(Number(e.target.value))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="0">0 Players (Full Strength)</option>
+                    <option value="1">1 Key Player Injured</option>
+                    <option value="2">2 Starters Out</option>
+                    <option value="3">3 Key Absent</option>
+                    <option value="4">4 Critical Injuries</option>
+                    <option value="5">5 Squad Decimated</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 font-bold uppercase mb-1">Away Injured Starters</label>
+                  <select
+                    value={awayInjuries}
+                    onChange={(e) => setAwayInjuries(Number(e.target.value))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="0">0 Players (Full Strength)</option>
+                    <option value="1">1 Key Player Injured</option>
+                    <option value="2">2 Starters Out</option>
+                    <option value="3">3 Key Absent</option>
+                    <option value="4">4 Critical Injuries</option>
+                    <option value="5">5 Squad Decimated</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Team Morale Settings */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 font-bold uppercase mb-1">Home Morale Index</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min="-20"
+                      max="20"
+                      value={homeMorale}
+                      onChange={(e) => setHomeMorale(Number(e.target.value))}
+                      className="w-full accent-cyan-500 bg-slate-950 rounded-lg appearance-none h-1.5"
+                    />
+                    <span className="text-xs font-mono w-8 text-center">{homeMorale > 0 ? `+${homeMorale}` : homeMorale}</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 font-bold uppercase mb-1">Away Morale Index</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min="-20"
+                      max="20"
+                      value={awayMorale}
+                      onChange={(e) => setAwayMorale(Number(e.target.value))}
+                      className="w-full accent-cyan-500 bg-slate-950 rounded-lg appearance-none h-1.5"
+                    />
+                    <span className="text-xs font-mono w-8 text-center">{awayMorale > 0 ? `+${awayMorale}` : awayMorale}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Weather State selector */}
+              <div>
+                <label className="block text-[11px] text-slate-400 font-bold uppercase mb-1.5">Weather Conditions</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['clear', 'rain', 'wind'].map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => setWeatherCondition(w)}
+                      className={`py-1.5 px-3 rounded-xl text-xs font-bold uppercase border transition ${
+                        weatherCondition === w
+                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
+                          : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-300'
+                      }`}
+                    >
+                      {w === 'clear' ? '☀️ Clear' : w === 'rain' ? '🌧 Rain' : '💨 Wind'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        {/* ==========================================
+            RIGHT PANEL: SCORE POISSON & BETTING INSIGHTS (3 COLS)
+            ========================================== */}
+        <div className="lg:col-span-3 flex flex-col gap-6">
+          
+          {/* Live Match Predictor Simulator Tool */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                In-Play Live Simulator
+              </h3>
+              {/* FIXED HTML MARKUP FOR ACCESSIBLE INTERACTION */}
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  checked={isLiveMode} 
+                  onChange={(e) => setIsLiveMode(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-800 rounded-full peer peer-focus:ring-2 peer-focus:ring-emerald-500/50 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+              </label>
+            </div>
+
+            {isLiveMode ? (
+              <div className="space-y-4 pt-1 animate-fade-in">
+                
+                {/* Minute slider */}
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="text-slate-400">Match Minute</span>
+                    <span className="font-extrabold text-emerald-400">{liveMinute}' min</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="90"
+                    value={liveMinute}
+                    onChange={(e) => setLiveMinute(Number(e.target.value))}
+                    className="w-full accent-rose-500 bg-slate-950 rounded-lg appearance-none h-1.5"
+                  />
+                </div>
+
+                {/* Score Controls */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Home Goals</label>
+                    <div className="flex items-center bg-slate-950 rounded-xl border border-slate-800">
+                      <button 
+                        onClick={() => setLiveHomeScore(Math.max(0, liveHomeScore - 1))}
+                        className="px-3 py-1.5 hover:bg-slate-800 text-slate-400 font-bold rounded-l-xl"
+                      >
+                        -
+                      </button>
+                      <span className="flex-1 text-center text-xs font-mono font-bold text-slate-200">
+                        {liveHomeScore}
+                      </span>
+                      <button 
+                        onClick={() => setLiveHomeScore(liveHomeScore + 1)}
+                        className="px-3 py-1.5 hover:bg-slate-800 text-slate-400 font-bold rounded-r-xl"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Away Goals</label>
+                    <div className="flex items-center bg-slate-950 rounded-xl border border-slate-800">
+                      <button 
+                        onClick={() => setLiveAwayScore(Math.max(0, liveAwayScore - 1))}
+                        className="px-3 py-1.5 hover:bg-slate-800 text-slate-400 font-bold rounded-l-xl"
+                      >
+                        -
+                      </button>
+                      <span className="flex-1 text-center text-xs font-mono font-bold text-slate-200">
+                        {liveAwayScore}
+                      </span>
+                      <button 
+                        onClick={() => setLiveAwayScore(liveAwayScore + 1)}
+                        className="px-3 py-1.5 hover:bg-slate-800 text-slate-400 font-bold rounded-r-xl"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Red Card Simulator */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Home Red Cards</label>
+                    <select
+                      value={liveHomeRedCards}
+                      onChange={(e) => setLiveHomeRedCards(Number(e.target.value))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-1.5 text-[11px] focus:outline-none"
+                    >
+                      <option value="0">0 Cards</option>
+                      <option value="1">1 Red Card</option>
+                      <option value="2">2 Red Cards</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Away Red Cards</label>
+                    <select
+                      value={liveAwayRedCards}
+                      onChange={(e) => setLiveAwayRedCards(Number(e.target.value))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-1.5 text-[11px] focus:outline-none"
+                    >
+                      <option value="0">0 Cards</option>
+                      <option value="1">1 Red Card</option>
+                      <option value="2">2 Red Cards</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Shots on Target controls */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Home SOT</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={liveHomeShotsOnTarget}
+                      onChange={(e) => setLiveHomeShotsOnTarget(Number(e.target.value))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-1.5 text-xs text-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Away SOT</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={liveAwayShotsOnTarget}
+                      onChange={(e) => setLiveAwayShotsOnTarget(Number(e.target.value))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-1.5 text-xs text-slate-200"
+                    />
+                  </div>
+                </div>
+
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 leading-relaxed py-2">
+                Enable In-Play mode to adjust scorelines, match minutes, and sendings off to simulate active match fluctuations.
+              </p>
+            )}
+          </div>
+
+          {/* Likely scorelines & expected goals */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <h3 className="text-xs font-bold uppercase text-slate-400 mb-3 tracking-wider flex items-center justify-between">
+              <span>Likely Scoreline (Poisson)</span>
+              <span className="text-[10px] text-cyan-400 font-mono">
+                H xG: {predictions.homeXG} | A xG: {predictions.awayXG}
+              </span>
+            </h3>
+
+            <div className="space-y-2.5">
+              {scorelineProbabilities.map((score, idx) => (
+                <div key={score.score} className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                  <div className="flex items-center justify-between text-xs font-bold mb-1">
+                    <span className="text-slate-300 font-mono">{score.score} Correct Score</span>
+                    <span className="text-emerald-400">{score.percentage}% Chance</span>
+                  </div>
+                  <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
+                    <div 
+                      className="bg-emerald-500 h-full rounded-full transition-all"
+                      style={{ width: `${score.percentage * 3.5}%` }}
+                    ></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Betting Insights Section */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <h3 className="text-xs font-bold uppercase text-slate-400 mb-3 tracking-wider">
+              Stat-Based Betting Prop Insights
+            </h3>
+
+            <div className="space-y-3 text-xs">
+              
+              <div className="flex items-center justify-between p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-slate-400">Over 2.5 Goals</span>
+                <span className="font-extrabold text-emerald-400">{bettingInsights.over2_5}% Probability</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-slate-400">Under 2.5 Goals</span>
+                <span className="font-extrabold text-slate-300">{bettingInsights.under2_5}% Probability</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-slate-400">Both Teams to Score (BTTS)</span>
+                <span className="font-extrabold text-emerald-400">{bettingInsights.btts}% Chance</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-slate-400">{selectedMatch.homeTeam} Clean Sheet</span>
+                <span className="font-extrabold text-cyan-400">{bettingInsights.homeCleanSheet}% Probability</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2 bg-slate-950/60 rounded-xl border border-slate-800">
+                <span className="text-slate-400">{selectedMatch.awayTeam} Clean Sheet</span>
+                <span className="font-extrabold text-cyan-400">{bettingInsights.awayCleanSheet}% Probability</span>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+
+      {/* ==========================================
+          BOTTOM ROW: DEEP ANALYTICS & MONTE CARLO (FULL WIDTH GRID)
+          ========================================== */}
+      <section className="max-w-7xl w-full mx-auto p-4 lg:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-800 bg-slate-900/10">
+        
+        {/* Monte Carlo Simulator Interactive Output */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-sm font-extrabold uppercase text-slate-300 tracking-wider">
+                Monte Carlo Simulation Engine
+              </h3>
+              <p className="text-xs text-slate-500">Run 10,000 algorithmic match iterations</p>
+            </div>
+            <button
+              onClick={runMonteCarloSimulation}
+              disabled={simulationRunning}
+              className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black rounded-xl text-xs transition duration-200 disabled:opacity-50"
+            >
+              {simulationRunning ? 'Running Iterations...' : '⚡ Run 10k Sims'}
+            </button>
+          </div>
+
+          {monteCarloResults ? (
+            <div className="space-y-4 animate-fade-in">
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                  <span className="text-[10px] text-slate-400 block mb-1">Simulated Home Win</span>
+                  <span className="text-lg font-black text-emerald-400">{monteCarloResults.homeWinPct}%</span>
+                </div>
+                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                  <span className="text-[10px] text-slate-400 block mb-1">Simulated Draw</span>
+                  <span className="text-lg font-black text-slate-300">{monteCarloResults.drawPct}%</span>
+                </div>
+                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                  <span className="text-[10px] text-slate-400 block mb-1">Simulated Away Win</span>
+                  <span className="text-lg font-black text-rose-400">{monteCarloResults.awayWinPct}%</span>
+                </div>
+              </div>
+
+              {/* Goal distributions chart built with Tailwind & SVGs */}
+              <div>
+                <h4 className="text-xs font-bold text-slate-400 mb-2">Simulated Goals Frequency Distribution</h4>
+                <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                  {monteCarloResults.goalsScoredFreq.home.slice(0, 5).map((val, idx) => {
+                    const totalVal = val + monteCarloResults.goalsScoredFreq.away[idx];
+                    const maxPossible = 5000; 
+                    const homeWidth = Math.min(100, (val / maxPossible) * 100);
+                    const awayWidth = Math.min(100, (monteCarloResults.goalsScoredFreq.away[idx] / maxPossible) * 100);
+                    return (
+                      <div key={idx} className="flex items-center gap-3 text-[10px]">
+                        <span className="w-14 font-bold text-slate-300 font-mono">{idx} Goals</span>
+                        <div className="flex-1 h-3 flex gap-0.5">
+                          <div className="bg-emerald-500 rounded-l h-full" style={{ width: `${homeWidth}%` }}></div>
+                          <div className="bg-rose-500 rounded-r h-full" style={{ width: `${awayWidth}%` }}></div>
+                        </div>
+                        <span className="w-16 text-right text-slate-500 font-mono">H:{val} | A:{monteCarloResults.goalsScoredFreq.away[idx]}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-slate-500 italic mt-2 text-right">
+                  *Distribution peaks represent the most stable expected scores according to Monte Carlo sampling.
+                </p>
+              </div>
+
+            </div>
+          ) : (
+            <div className="h-44 border border-dashed border-slate-800 rounded-xl flex items-center justify-center text-slate-500 text-xs">
+              {simulationRunning ? (
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                  <span>Running stochastic Markov chain matrix projections...</span>
+                </div>
+              ) : (
+                'Launch 10,000 Monte Carlo Simulations to plot goal frequency metrics'
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Saved Predictions / History Panel */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
+          <h3 className="text-sm font-extrabold uppercase text-slate-300 tracking-wider mb-2">
+            Local Prediction History
+          </h3>
+          <p className="text-xs text-slate-500 mb-4">Saved prediction scenarios from this active session</p>
+
+          <div className="flex-1 overflow-y-auto space-y-3 max-h-[220px]">
+            {savedPredictions.length === 0 ? (
+              <div className="h-full min-h-[120px] border border-dashed border-slate-800 rounded-xl flex items-center justify-center text-slate-500 text-xs text-center p-4">
+                No predictions saved yet. Click the "Save Prediction" button in the header bar above.
+              </div>
+            ) : (
+              savedPredictions.map((saved) => (
+                <div key={saved.id} className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 flex items-center justify-between">
+                  <div className="text-xs">
+                    <span className="font-extrabold text-slate-200">
+                      {saved.match.homeTeam} vs {saved.match.awayTeam}
+                    </span>
+                    <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-1">
+                      <span>Model: {saved.model.name}</span>
+                      <span>•</span>
+                      <span>{saved.timestamp}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right text-[10px] font-mono">
+                      <span className="text-emerald-400">H:{saved.predictions.homeWin}%</span> /{' '}
+                      <span className="text-slate-300">D:{saved.predictions.draw}%</span> /{' '}
+                      <span className="text-rose-400">A:{saved.predictions.awayWin}%</span>
+                    </div>
+                    <button
+                      onClick={() => handleDeletePrediction(saved.id)}
+                      className="p-1 hover:text-rose-400 text-slate-600 transition"
+                      title="Delete Saved Prediction"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+      </section>
+
+      {/* ==========================================
+          PREDICTIVE LEAGUE TABLE & PERFORMANCE SECTION
+          ========================================== */}
+      <section className="max-w-7xl w-full mx-auto p-4 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 border-t border-slate-800 bg-slate-900/10">
+        
+        {/* Predictive Table */}
+        <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <h3 className="text-sm font-extrabold uppercase text-slate-300 tracking-wider mb-2">
+            AI-Predictive League Standing Simulator
+          </h3>
+          <p className="text-xs text-slate-500 mb-4">Calculated season completion projection based on Elo & current goal variances</p>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-widest font-black text-[10px]">
+                  <th className="pb-2.5">Rank</th>
+                  <th className="pb-2.5">Team</th>
+                  <th className="pb-2.5 text-center">Played</th>
+                  <th className="pb-2.5 text-center">Points</th>
+                  <th className="pb-2.5 text-center">Goal Diff</th>
+                  <th className="pb-2.5 text-center">Champion %</th>
+                  <th className="pb-2.5 text-center">Top 4 %</th>
+                  <th className="pb-2.5 text-center">Relegation %</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                {PREDICTIVE_LEAGUE_TABLE.map((row) => (
+                  <tr key={row.rank} className="hover:bg-slate-950/40 transition">
+                    <td className="py-2.5 font-bold text-slate-400">{row.rank}</td>
+                    <td className="py-2.5 font-bold text-slate-100">{row.team}</td>
+                    <td className="py-2.5 text-center font-mono">{row.played}</td>
+                    <td className="py-2.5 text-center font-extrabold text-slate-200">{row.points}</td>
+                    <td className="py-2.5 text-center font-mono text-cyan-400">{row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}</td>
+                    <td className="py-2.5 text-center text-emerald-400 font-bold">{row.championChance}%</td>
+                    <td className="py-2.5 text-center text-cyan-300 font-bold">{row.top4Chance}%</td>
+                    <td className="py-2.5 text-center text-rose-400 font-bold">{row.relegationChance}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Global Analytics Metrics Card */}
+        <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+          <div>
+            <h3 className="text-sm font-extrabold uppercase text-slate-300 tracking-wider mb-2">
+              Model Evaluation Specs
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">Tracking metrics across 2,400 matches validated</p>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-[10px] text-slate-400 block mb-1">Mean Log Loss</span>
+                <span className="text-xl font-bold font-mono text-emerald-400">0.514</span>
+              </div>
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-[10px] text-slate-400 block mb-1">Brier Score</span>
+                <span className="text-xl font-bold font-mono text-cyan-400">0.143</span>
+              </div>
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-[10px] text-slate-400 block mb-1">Precision (Wins)</span>
+                <span className="text-xl font-bold font-mono text-emerald-400">83.2%</span>
+              </div>
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-[10px] text-slate-400 block mb-1">Recall (Wins)</span>
+                <span className="text-xl font-bold font-mono text-cyan-400">79.5%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 p-3 bg-slate-950 rounded-xl border border-slate-800/60 text-[11px] text-slate-400 leading-relaxed">
+            🎓 **Validation Note**: Accuracy score uses historical matches from major leagues (2018-2026), updated dynamically with Elo multipliers.
+          </div>
+        </div>
+
+      </section>
+
+      {/* ==========================================
+          FOOTER SECTION
+          ========================================== */}
+      <footer className="bg-slate-950 border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p>© 2026 OCTANE AI Sports Analytics Systems. All rights reserved.</p>
+          <div className="flex gap-4">
+            <span className="hover:text-slate-300 cursor-pointer">API Integration</span>
+            <span>•</span>
+            <span className="hover:text-slate-300 cursor-pointer">Poisson Parameters</span>
+            <span>•</span>
+            <span className="hover:text-slate-300 cursor-pointer">ML Architecture Docs</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  );
+}
